@@ -1,0 +1,46 @@
+name: Vérifier les DAGs
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verifier-dags:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Vérifier la syntaxe et le tag de chaque image
+        run: |
+          python3 - <<'PY'
+          import ast
+          import os
+          import re
+          from pathlib import Path
+
+          owner = os.environ["GITHUB_REPOSITORY_OWNER"].lower()
+          for path in sorted(Path(".").glob("*.py")):
+              tree = ast.parse(path.read_bytes(), filename=str(path))
+              compile(tree, str(path), "exec")
+              tasks = [
+                  node for node in ast.walk(tree)
+                  if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                  and node.func.id == "DockerOperator"
+              ]
+              if not tasks:
+                  raise SystemExit(f"{path} : aucune tâche DockerOperator")
+              repository = f"ghcr.io/{owner}/{path.stem.lower()}"
+              for task in tasks:
+                  image = next((arg.value for arg in task.keywords if arg.arg == "image"), None)
+                  if not isinstance(image, ast.Constant) or not isinstance(image.value, str):
+                      raise SystemExit(f"{path}:{task.lineno} : référence d'image manquante ou non littérale")
+                  if not re.fullmatch(re.escape(repository) + r":[0-9a-f]{40}", image.value):
+                      raise SystemExit(f"{path}:{task.lineno} : image attendue {repository}:<SHA du job>")
+              print(f"{path} vérifié")
+          PY
