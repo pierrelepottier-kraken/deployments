@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Vérifier la syntaxe et le tag de chaque image
+      - name: Vérifier la syntaxe des DAG et la version de chaque image
         run: |
           python3 - <<'PY'
           import ast
@@ -25,22 +25,43 @@ jobs:
           from pathlib import Path
 
           owner = os.environ["GITHUB_REPOSITORY_OWNER"].lower()
-          for path in sorted(Path(".").glob("*.py")):
+          # Les DAG à la racine restent actifs jusqu'à la première promotion en prod.
+          paths = sorted(Path(".").glob("*.py")) + sorted(Path("dags").rglob("*.py"))
+          for path in paths:
+              job = path.stem
+              stage = None
+              version = r":[0-9a-f]{40}"
+              if path.parent != Path("."):
+                  stage = path.parent.name
+                  if (stage not in {"dev", "prod"} or path.parent.parent != Path("dags")
+                          or not job.endswith("-" + stage)):
+                      raise SystemExit(f"{path} : chemin attendu dags/<env>/<job>-<env>.py")
+                  job = job.removesuffix("-" + stage)
+                  version += r"@sha256:[0-9a-f]{64}"
               tree = ast.parse(path.read_bytes(), filename=str(path))
               compile(tree, str(path), "exec")
-              tasks = [
+              calls = [
                   node for node in ast.walk(tree)
                   if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-                  and node.func.id == "DockerOperator"
               ]
+              if stage:
+                  dag_ids = [
+                      arg.value.value
+                      for node in calls if node.func.id == "DAG"
+                      for arg in node.keywords
+                      if arg.arg == "dag_id" and isinstance(arg.value, ast.Constant)
+                  ]
+                  if dag_ids != [path.stem]:
+                      raise SystemExit(f"{path} : dag_id attendu {path.stem}")
+              tasks = [node for node in calls if node.func.id == "DockerOperator"]
               if not tasks:
                   raise SystemExit(f"{path} : aucune tâche DockerOperator")
-              repository = f"ghcr.io/{owner}/{path.stem.lower()}"
+              repository = f"ghcr.io/{owner}/{job.lower()}"
               for task in tasks:
                   image = next((arg.value for arg in task.keywords if arg.arg == "image"), None)
                   if not isinstance(image, ast.Constant) or not isinstance(image.value, str):
                       raise SystemExit(f"{path}:{task.lineno} : référence d'image manquante ou non littérale")
-                  if not re.fullmatch(re.escape(repository) + r":[0-9a-f]{40}", image.value):
-                      raise SystemExit(f"{path}:{task.lineno} : image attendue {repository}:<SHA du job>")
+                  if not re.fullmatch(re.escape(repository) + version, image.value):
+                      raise SystemExit(f"{path}:{task.lineno} : dépôt ou version d'image incorrects ({image.value})")
               print(f"{path} vérifié")
           PY
