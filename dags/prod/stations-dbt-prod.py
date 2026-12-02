@@ -6,17 +6,17 @@ from airflow.sdk import DAG, literal
 from docker.types import Mount
 
 with DAG(
-    dag_id='stations-dbt',
+    dag_id='stations-dbt-prod',
     schedule='15 6 * * *',
     start_date=datetime(2026, 1, 1, tzinfo=timezone.utc),
     catchup=False,
     max_active_runs=1,
     is_paused_upon_creation=False,
-    tags=["kraken", 'f6a75f110fea4a992429ff68c996efb772d3b464'],
+    tags=['kraken', 'prod', 'commit:c542299fe6ccd8f51964e5cc801ba765998471ff'],
 ) as dag:
     DockerOperator(
         task_id="run_job",
-        image='ghcr.io/pierrelepottier-kraken/stations-dbt:f6a75f110fea4a992429ff68c996efb772d3b464',
+        image='ghcr.io/pierrelepottier-kraken/stations-dbt:c542299fe6ccd8f51964e5cc801ba765998471ff@sha256:81163b50bf44f4cf6b79f0dda2ff2c1828de4fccdaa6b1501b6bd4913ac29f03',
         environment=literal({'OUTPUT_DIR': '/job/output'}),
         mounts=[Mount(target=literal('/job/output'), source='kraken-stations-dbt-output', type="volume")],
         retries=0,
