@@ -16,7 +16,7 @@ with DAG(
 ) as dag:
     DockerOperator(
         task_id="run_job",
-        image='ghcr.io/pierrelepottier-kraken/stations-dbt:c542299fe6ccd8f51964e5cc801ba765998471ff@sha256:81163b50bf44f4cf6b79f0dda2ff2c1828de4fccdaa6b1501b6bd4913ac29f03',
+        image='ghcr.io/pierrelepottier-kraken/stations-dbt:c542299fe6ccd8f51964e5cc801ba765998471ff@sha256:375dfa2214662cfeb43fc22041b243a66760c5d959b12ad4c99befc1ffe899f8',
         environment=literal({'OUTPUT_DIR': '/job/output'}),
         mounts=[Mount(target=literal('/job/output'), source='kraken-stations-dbt-dev-output', type="volume")],
         retries=0,
