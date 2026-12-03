@@ -12,11 +12,11 @@ with DAG(
     catchup=False,
     max_active_runs=1,
     is_paused_upon_creation=False,
-    tags=['kraken', 'prod', 'commit:4a0e079818264ade914595beafd33407a7054b9f'],
+    tags=['kraken', 'prod', 'commit:3d844c06b79c31f45cf670b3e94ded71f3d32d09'],
 ) as dag:
     DockerOperator(
         task_id="run_job",
-        image='ghcr.io/pierrelepottier-kraken/stations-python:4a0e079818264ade914595beafd33407a7054b9f@sha256:b53d4f79e60efa5ee66368c74fea2d103027d441c7a9eb8ee60a733898d61072',
+        image='ghcr.io/pierrelepottier-kraken/stations-python:3d844c06b79c31f45cf670b3e94ded71f3d32d09@sha256:7a69d666c8b6f11f554d9c3bec95a13025fba1c35320801b0fc7e42476e94a4a',
         environment=literal({'OUTPUT_DIR': '/job/output'}),
         mounts=[Mount(target=literal('/job/output'), source='kraken-stations-python-output-prod', type="volume")],
         retries=2,
