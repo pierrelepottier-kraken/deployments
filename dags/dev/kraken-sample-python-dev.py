@@ -6,16 +6,16 @@ from airflow.sdk import DAG, literal
 
 with DAG(
     dag_id='kraken-sample-python-dev',
-    schedule='30 6 * * *',
+    schedule='0 6 * * *',
     start_date=datetime(2026, 1, 1, tzinfo=timezone.utc),
     catchup=False,
     max_active_runs=1,
     is_paused_upon_creation=False,
-    tags=['kraken', 'dev', 'commit:d3624e632bb9e8ba1ed2b70e577dd52adb88bb96'],
+    tags=['kraken', 'dev', 'commit:cacfd3973386724654eb6eb2898bbda7d1792be3'],
 ) as dag:
     DockerOperator(
         task_id="run_job",
-        image='ghcr.io/pierrelepottier-kraken/kraken-sample-python:d3624e632bb9e8ba1ed2b70e577dd52adb88bb96@sha256:dc591e02a43342fa7db4a3afcdfaf4a4da44b763840f02f0601778a58f906d58',
+        image='ghcr.io/pierrelepottier-kraken/kraken-sample-python:cacfd3973386724654eb6eb2898bbda7d1792be3@sha256:ed1b5a8e857a1351c212a5fd06798129939049ee0d99056e0681588c341ff1c8',
         environment=literal({}),
         retries=2,
         retry_delay=timedelta(minutes=5),
